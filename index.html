@@ -6,9 +6,9 @@
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,"Times New Roman",serif;overflow:hidden}
 canvas{display:block;position:fixed;inset:0}
 .fx{position:fixed;inset:0;pointer-events:none}
-#vig{background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.95) 100%)}
+#vig{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.8) 100%)}
 #red{background:radial-gradient(ellipse at center,transparent 30%,rgba(150,0,0,.8) 100%);opacity:0}
-#flash{background:#fff;opacity:0}
+#flash{background:#fff;opacity:0}#rf{background:#e00;opacity:0}#rf.on{animation:rfl .2s steps(2) infinite}@keyframes rfl{0%{opacity:.7}50%{opacity:.15}100%{opacity:.6}}#arr{font-size:20px;margin-top:4px;opacity:.85;display:inline-block}
 #hud{position:fixed;left:0;right:0;top:calc(14px + env(safe-area-inset-top,0px));text-align:center;font-size:14px;letter-spacing:.08em;opacity:.8;pointer-events:none}
 #bar{width:180px;height:4px;background:#222;margin:8px auto 0}
 #bar i{display:block;height:100%;width:100%;background:#8a8478}
@@ -33,11 +33,11 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
 .touch .tb{display:block}
 .hide{display:none!important}
 </style></head><body>
-<div class="fx" id="vig"></div><div class="fx" id="red"></div><div class="fx" id="flash"></div>
-<div id="hud"><span id="info"></span><div id="bar"><i id="st"></i></div></div>
+<div class="fx" id="vig"></div><div class="fx" id="red"></div><div class="fx" id="flash"></div><div class="fx" id="rf"></div>
+<div id="hud"><span id="info"></span><div id="bar"><i id="st"></i></div><div id="arr">▲</div></div>
 <canvas class="fx" id="grain" width="128" height="128"></canvas><div id="run">RUN</div><div id="joy"></div><div id="knob"></div><button class="tb" id="bj">JUMP</button><button class="tb" id="bs">SPRINT</button>
 <div class="ov" id="menu"><h1 id="mt">Don’t Look Back</h1>
-<p id="mp">There is a light at the end of the road. Someone is standing in the way. Get past him, get to the light.</p>
+<p id="mp">There is a light at the end of the road. Someone is standing beside it, back turned. Walk past him, then run for the light. The arrow at the top points to it. Blue orbs refill your stamina.</p>
 <p class="k">Computer: W A S D to move, Shift to sprint, Space to jump, mouse to look (click and drag if mouse lock is blocked). Phone: use landscape. Left thumb to move, push the stick all the way to sprint, drag on the right side to look, buttons for jump and sprint. Headphones help.</p>
 <button id="go">Enter</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -45,35 +45,37 @@ body{touch-action:none;user-select:none;-webkit-user-select:none}
 <script>
 const $=id=>document.getElementById(id);
 const R=new THREE.WebGLRenderer({antialias:!(('ontouchstart' in window)||navigator.maxTouchPoints>0),powerPreference:'high-performance'});R.setPixelRatio((('ontouchstart' in window)||navigator.maxTouchPoints>0)?1:Math.min(devicePixelRatio,1.25));R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
-const S=new THREE.Scene(),FOG=0x020306;S.background=new THREE.Color(FOG);S.fog=new THREE.FogExp2(FOG,.036);
+const S=new THREE.Scene(),FOG=0x04070d;S.background=new THREE.Color(FOG);S.fog=new THREE.FogExp2(FOG,.026);
 const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,85);cam.rotation.order='YXZ';S.add(cam);
-S.add(new THREE.AmbientLight(0x2a3448,.75));
-const moon=new THREE.DirectionalLight(0x5c70a0,.35);moon.position.set(-20,40,10);S.add(moon);
-const torch=new THREE.SpotLight(0xfff0cf,2.4,34,.5,.5,1.4);torch.position.set(.2,-.2,0);cam.add(torch);torch.target.position.set(0,0,-3);cam.add(torch.target);
+S.add(new THREE.AmbientLight(0x56688c,1.5));
+const moon=new THREE.DirectionalLight(0x7f95c8,.9);moon.position.set(-20,40,10);S.add(moon);
+const torch=new THREE.SpotLight(0xfff0cf,4.5,48,.62,.5,1.2);torch.position.set(.2,-.2,0);cam.add(torch);torch.target.position.set(0,0,-3);cam.add(torch.target);
 const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:1},o));
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(90,320),M(0x0d130d));ground.rotation.x=-Math.PI/2;ground.position.z=-110;S.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(6,320),M(0x1b1915));road.rotation.x=-Math.PI/2;road.position.set(0,.01,-110);S.add(road);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(90,320),M(0x1b281c));ground.rotation.x=-Math.PI/2;ground.position.z=-110;S.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(6,320),M(0x2e2a23));road.rotation.x=-Math.PI/2;road.position.set(0,.01,-110);S.add(road);
 // world data
 const trees=[],boxes=[],MAN_Z=-45,EXIT_Z=-205;
 for(let i=0;i<300;i++){let x,z=45-Math.random()*270;
- if(i<30){x=(Math.random()-.5)*15;z=-10-Math.random()*185;if(Math.abs(x)<2.2&&Math.random()<.7)continue;if(Math.hypot(x,z-MAN_Z)<6)continue;}
+ if(i<30){x=(Math.random()-.5)*15;z=-10-Math.random()*185;if(Math.abs(x)<2.2&&Math.random()<.7)continue;if(Math.hypot(x+4,z-MAN_Z)<6)continue;}
  else x=(Math.random()<.5?-1:1)*(10+Math.random()*32);
  trees.push({x,z,s:.8+Math.random()*.7,inner:i<30});}
 const trunkG=new THREE.CylinderGeometry(.22,.34,7,6),crownG=new THREE.ConeGeometry(1.6,5,6);
-const trunks=new THREE.InstancedMesh(trunkG,M(0x120d09),trees.length),crowns=new THREE.InstancedMesh(crownG,M(0x07100a),trees.length),d=new THREE.Object3D();
+const trunks=new THREE.InstancedMesh(trunkG,M(0x3a2a1c),trees.length),crowns=new THREE.InstancedMesh(crownG,M(0x14301c),trees.length),d=new THREE.Object3D();
 trees.forEach((t,i)=>{d.position.set(t.x,3.5*t.s,t.z);d.scale.set(t.s,t.s,t.s);d.rotation.set(0,Math.random()*6,0);d.updateMatrix();trunks.setMatrixAt(i,d.matrix);
  d.position.y=7.2*t.s;d.updateMatrix();crowns.setMatrixAt(i,d.matrix);});
 S.add(trunks,crowns);
 const solid=trees.filter(t=>t.inner);
 // obstacles: logs (jump) and crates (go around)
-const logM=M(0x20150d);
-for(let i=0;i<17;i++){const z=-62-i*8.2,x=(Math.random()-.5)*7;
- if(i%3==2){const c=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.9,2.2),M(0x2a2015));c.position.set(x,.95,z);c.rotation.y=Math.random()*.5;S.add(c);boxes.push({x,z,w:1.25,d:1.25,h:1.9,log:false});}
+const logM=M(0x3c2a1a);
+for(let i=0;i<12;i++){const z=-64-i*11.5,x=(Math.random()-.5)*7;
+ if(i%3==2){const c=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.9,2.2),M(0x4a3822));c.position.set(x,.95,z);c.rotation.y=Math.random()*.5;S.add(c);boxes.push({x,z,w:1.25,d:1.25,h:1.9,log:false});}
  else{const l=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,6.4,8),logM);l.rotation.z=Math.PI/2;l.position.set(x,.4,z);S.add(l);boxes.push({x,z,w:3.2,d:.5,h:.8,log:true});}}
+const orbs=[],orbG=new THREE.SphereGeometry(.3,10,8),orbM=new THREE.MeshBasicMaterial({color:0x9fe8ff,fog:false});
+for(let i=0;i<5;i++){const o=new THREE.Mesh(orbG,orbM);o.position.set((Math.random()-.5)*7,1.1,-80-i*24);S.add(o);orbs.push(o)}
 // lamp + man
-const lamp=new THREE.PointLight(0xffb866,2,28,1.6);lamp.position.set(3,4.6,MAN_Z+1);S.add(lamp);
-const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,4.8,6),M(0x111111));pole.position.set(3,2.4,MAN_Z+1);S.add(pole);
-const bulb=new THREE.Mesh(new THREE.SphereGeometry(.2,8,8),new THREE.MeshBasicMaterial({color:0xffc880}));bulb.position.set(3,4.8,MAN_Z+1);S.add(bulb);
+const lamp=new THREE.PointLight(0xffb866,2,28,1.6);lamp.position.set(-6.5,4.6,MAN_Z+1);S.add(lamp);
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,4.8,6),M(0x111111));pole.position.set(-6.5,2.4,MAN_Z+1);S.add(pole);
+const bulb=new THREE.Mesh(new THREE.SphereGeometry(.2,8,8),new THREE.MeshBasicMaterial({color:0xffc880}));bulb.position.set(-6.5,4.8,MAN_Z+1);S.add(bulb);
 const man=new THREE.Group(),blk=M(0x050505),skin=M(0xb9b4a6);
 const body=new THREE.Group();body.position.y=1.2;man.add(body);
 const add=(g,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
@@ -111,12 +113,13 @@ const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;
 const dec=s=>new Promise((ok,no)=>AC.decodeAudioData(b64(s),ok,no)).catch(e=>(console.error(e),null));
 let mus,voc,cat,musG,vocBus,vocPan,revIn,voiceNext=0,loading=false;
 async function loadAssets(){if(loading||!AC)return;loading=true;
- [mus,voc,cat]=await Promise.all([dec(MUSIC),dec(VOICE),dec(CATCH)]);
- if(mus){musG=AC.createGain();musG.gain.value=0;musG.connect(master)}
+ try{musEl=new Audio('data:audio/mpeg;base64,'+MUSIC);musEl.loop=true;musEl.preload='auto';musG=AC.createGain();musG.gain.value=0;musG.connect(master);AC.createMediaElementSource(musEl).connect(musG);mus=true}catch(e){console.error(e)}
+ [voc,cat]=await Promise.all([dec(VOICE),dec(CATCH)]);
+ 
  if(voc){vocBus=AC.createGain();vocBus.gain.value=0;vocPan=AC.createStereoPanner?AC.createStereoPanner():null;vocBus.connect(vocPan||master);if(vocPan)vocPan.connect(master);
   const n=AC.sampleRate*1.8,ir=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5)}
   const cv=AC.createConvolver();cv.buffer=ir;const wg=AC.createGain();wg.gain.value=.35;revIn=AC.createGain();revIn.connect(cv);cv.connect(wg);wg.connect(vocBus)}}
-let musSrc=null;function startMusic(){if(musSrc||!mus)return;musSrc=AC.createBufferSource();musSrc.buffer=mus;musSrc.loop=true;musSrc.connect(musG);musSrc.start()}
+let musSrc=null,musEl=null,deadT=0,runT=0;const hv=new THREE.Vector3();function startMusic(){if(musSrc||!musEl)return;musSrc=1;musEl.currentTime=0;const p=musEl.play();if(p&&p.catch)p.catch(e=>{console.error(e);musSrc=null})}
 function playVoice(){const t=AC.currentTime;
  const mk=(r,v,f,dl)=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=voc;s.playbackRate.value=r;g.gain.value=v;let n=s;if(f){const lp=AC.createBiquadFilter();lp.frequency.value=f;s.connect(lp);n=lp}n.connect(g);g.connect(vocBus);g.connect(revIn);s.start(t+dl)};
  mk(.9,1,0,0);mk(.6,.32,450,0);mk(.8,.28,0,.1)}
@@ -135,11 +138,11 @@ function grain(dt){return;gT+=dt;if(gT<.14)return;gT=0;const d=gi.data;for(let i
 let state='menu',paused=false,yaw=0,pitch=0,vy=0,stamina=100,tired=false,hb=0,stepT=0,walkT=0,timer=0,locked=false,wasLocked=false,drag=false,tt=0,chaseT=0;
 const P={x:0,y:0,z:0},keys={};
 function reset(){P.x=0;P.y=0;P.z=0;vy=0;yaw=0;pitch=0;stamina=100;tired=false;state='idle';chaseT=0;
- man.position.set(0,0,MAN_Z);man.rotation.y=Math.PI;body.rotation.x=0;arms.forEach(a=>a.rotation.x=0);eyes.forEach(e=>e.visible=false);$('red').style.opacity=0;$('run').classList.remove('on');eyeLight.intensity=0;voiceNext=0;if(musSrc){try{musSrc.stop()}catch(e){}musSrc=null}if(musG)musG.gain.value=0}
+ man.position.set(-4,0,MAN_Z);man.rotation.y=Math.PI;body.rotation.x=0;arms.forEach(a=>a.rotation.x=0);eyes.forEach(e=>e.visible=false);$('red').style.opacity=0;$('run').classList.remove('on');eyeLight.intensity=0;voiceNext=0;deadT=0;runT=0;orbs.forEach(o=>o.visible=true);$('rf').classList.remove('on');if(musSrc){try{musEl.pause()}catch(e){}musSrc=null}if(musG)musG.gain.value=0}
 function blocked(x,z,y){for(const t of solid)if((x-t.x)**2+(z-t.z)**2<.64)return true;
  for(const b of boxes)if(y<b.h-.1&&Math.abs(x-b.x)<b.w+.3&&Math.abs(z-b.z)<b.d+.3)return true;return false}
 function show(title,text,btn){$('mt').textContent=title;$('mp').textContent=text;$('go').textContent=btn;$('menu').classList.remove('hide')}
-function start(){initAudio();loadAssets();if(AC&&AC.state=='suspended')AC.resume();$('menu').classList.add('hide');
+function start(){initAudio();loadAssets();if(musEl){const p=musEl.play();if(p&&p.then)p.then(()=>{musEl.pause();musEl.currentTime=0}).catch(()=>{})}if(AC&&AC.state=='suspended')AC.resume();$('menu').classList.add('hide');
  if(state=='menu'||state=='dead'||state=='win')reset();paused=false;
  try{const p=R.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 $('go').onclick=start;
@@ -163,7 +166,7 @@ addEventListener('touchmove',e=>{if(e.target.closest('.ov'))return;e.preventDefa
  for(const t of e.changedTouches){
   if(t.identifier==T.mv){let dx=t.clientX-T.sx,dy=t.clientY-T.sy;const m=Math.hypot(dx,dy),Rr=55;if(m>Rr){dx*=Rr/m;dy*=Rr/m}T.mx=dx/Rr;T.my=dy/Rr;jpos(knob,T.sx+dx,T.sy+dy,28)}
   else if(t.identifier==T.lk){yaw-=(t.clientX-T.lx)*.006;pitch=Math.max(-1.3,Math.min(1.3,pitch-(t.clientY-T.ly)*.006));T.lx=t.clientX;T.ly=t.clientY}}},{passive:false});
-const tend=e=>{for(const t of e.changedTouches){
+const tend=e=>{if(AC&&AC.state!='running')AC.resume();for(const t of e.changedTouches){
   if(t.identifier==T.mv){T.mv=null;T.mx=T.my=0;jdef()}
   if(t.identifier==T.lk)T.lk=null;
   if(tc[t.identifier]){T[tc[t.identifier]]=false;delete tc[t.identifier]}}};
@@ -171,9 +174,9 @@ addEventListener('touchend',tend);addEventListener('touchcancel',tend);
 addEventListener('resize',jdef);
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 function end(kind){state=kind;document.exitPointerLock&&document.exitPointerLock();rumG&&(rumG.gain.value=0);
- if(kind=='dead'){playCatch();$('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,120);
-  setTimeout(()=>show('He got you.','Nobody heard it.','Try again'),1300)}
- else setTimeout(()=>show('You made it out.','Behind you, the road is empty. It was never that far away.','Play again'),600)}
+ if(kind=='dead'){playCatch();eyeLight.intensity=3;deadT=0;$('rf').classList.add('on');setTimeout(()=>$('rf').classList.remove('on'),2500);$('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,120);
+  setTimeout(()=>show('He got you.','Nobody heard it.','Try again'),2700)}
+ else setTimeout(()=>show('You made it out.','Behind you, the road is empty. You escaped in '+Math.round(runT)+' seconds.','Play again'),600)}
 const clock=new THREE.Clock();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);tt+=dt;
  grain(dt);if(paused&&vocBus)vocBus.gain.value=0;if(!paused&&state!='menu'){update(dt)}else if(state=='menu'){cam.position.set(0,1.7,0);cam.rotation.set(0,0,0)}
@@ -182,36 +185,38 @@ function update(dt){
  const mdx=P.x-man.position.x,mdz=P.z-man.position.z,dist=Math.hypot(mdx,mdz);let danger=0;
  if(state=='idle'||state=='turn'||state=='chase'){
   const sj=Math.hypot(T.mx,T.my)>.2,f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+(sj?-T.my:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+(sj?T.mx:0),l=Math.hypot(f,r)||1;
-  const sprint=(keys.ShiftLeft||T.bs||Math.hypot(T.mx,T.my)>.95)&&(f||r)&&stamina>0&&!tired,sp=sprint?7.6:4.6;
-  if(sprint){stamina-=28*dt;if(stamina<=0){stamina=0;tired=true}}else{stamina=Math.min(100,stamina+14*dt);if(tired&&stamina>25)tired=false}
+  const sprint=(keys.ShiftLeft||T.bs||Math.hypot(T.mx,T.my)>.95)&&(f||r)&&stamina>0&&!tired,sp=sprint?8.6:5.2;
+  if(sprint){stamina-=20*dt;if(stamina<=0){stamina=0;tired=true}}else{stamina=Math.min(100,stamina+22*dt);if(tired&&stamina>15)tired=false}
   const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*r)/l*sp*dt,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*r)/l*sp*dt;
   if(!blocked(P.x+dx,P.z,P.y))P.x+=dx;if(!blocked(P.x,P.z+dz,P.y))P.z+=dz;
-  P.x=Math.max(-11,Math.min(11,P.x));P.z=Math.min(P.z,6);
+  P.x=Math.max(-11,Math.min(11,P.x));P.z=Math.min(P.z,6);runT+=dt;for(const o of orbs)if(o.visible){o.position.y=1.1+Math.sin(tt*3+o.position.z)*.15;if(Math.hypot(P.x-o.position.x,P.z-o.position.z)<1.5){o.visible=false;stamina=100;tired=false;thump(520,.3,.35)}}
   if((keys.Space||T.bj)&&P.y==0&&state!='dead')vy=6.4;vy-=20*dt;P.y=Math.max(0,P.y+vy*dt);if(P.y==0)vy=0;
   const moving=(f||r)&&P.y==0;if(moving){walkT+=dt*sp*1.5;stepT-=dt*sp;if(stepT<=0){thump(85,.09,.12);stepT=2.6}}
   cam.position.set(P.x,P.y+1.7+(moving?Math.sin(walkT)*.045:0),P.z);cam.rotation.set(pitch,yaw,0);
   if(state=='idle'){
    danger=Math.max(0,1-dist/42)*.55;head.rotation.z=Math.sin(tt*.7)*.12;
-   if(dist<13){state='turn';timer=1.2;sting();$('flash').style.opacity=.9;setTimeout(()=>$('flash').style.opacity=0,90);eyes.forEach(e=>e.visible=true);eyeLight.intensity=1.8;startMusic();$('run').classList.add('on');setTimeout(()=>$('run').classList.remove('on'),3200)}}
+   if((P.z<MAN_Z+2&&dist<10)||dist<5){state='turn';timer=2;sting();$('flash').style.opacity=.9;setTimeout(()=>$('flash').style.opacity=0,90);eyes.forEach(e=>e.visible=true);eyeLight.intensity=1.8;startMusic();$('run').classList.add('on');setTimeout(()=>$('run').classList.remove('on'),3200)}}
   if(state=='turn'||state=='chase'){
    let diff=Math.atan2(mdx,mdz)-man.rotation.y;diff=Math.atan2(Math.sin(diff),Math.cos(diff));man.rotation.y+=diff*Math.min(1,dt*8);danger=Math.min(1,1.5-dist/16);
    if(state=='turn'){timer-=dt;head.rotation.z=(Math.random()-.5)*.5;if(timer<=0){state='chase';thump(70,.7,.5)}}
-   else{chaseT+=dt;let v=6+chaseT*.015;for(const b of boxes)if(b.log&&Math.abs(man.position.x-b.x)<b.w&&Math.abs(man.position.z-b.z)<b.d+.4)v*=.45;
+   else{chaseT+=dt;let v=5.1+chaseT*.004;for(const b of boxes)if(b.log&&Math.abs(man.position.x-b.x)<b.w&&Math.abs(man.position.z-b.z)<b.d+.4)v*=.35;
     man.position.x+=mdx/dist*v*dt;man.position.z+=mdz/dist*v*dt;
     body.rotation.x=.45;const s=Math.sin(tt*10);legs[0].rotation.x=s*.9;legs[1].rotation.x=-s*.9;arms.forEach((a,i)=>a.rotation.x=-1.3+(i?s:-s)*.25);head.rotation.z=Math.sin(tt*14)*.15;
-    if(dist<1.1)end('dead')}}
+    if(dist<.9)end('dead')}}
   if(P.z<EXIT_Z+2&&state!='dead')end('win');
   $('info').textContent=state=='idle'?'Find the light.':Math.max(0,Math.round(P.z-EXIT_Z))+' m to the light';
   if(state=='turn'||state=='chase')$('info').textContent=Math.max(0,Math.round(P.z-EXIT_Z))+' m to the light';
-  $('st').style.width=stamina+'%';$('st').style.background=tired?'#6a1a1a':'#8a8478';
- } else if(state=='dead'){cam.lookAt(man.position.x,2.3,man.position.z);danger=1}
+  $('st').style.width=stamina+'%';$('arr').style.transform='rotate('+Math.atan2(-P.x*Math.cos(yaw)-(EXIT_Z-P.z)*Math.sin(yaw),P.x*Math.sin(yaw)-(EXIT_Z-P.z)*Math.cos(yaw))+'rad)';$('st').style.background=tired?'#6a1a1a':'#8a8478';
+ } else if(state=='dead'){deadT+=dt;const ux=P.x-man.position.x,uz=P.z-man.position.z,ul=Math.hypot(ux,uz)||1,dd=Math.max(.45,.95-.5*Math.min(1,deadT/.8));
+  man.rotation.y=Math.atan2(ux,uz);body.rotation.x=.1;head.rotation.z=(Math.random()-.5)*.35;head.getWorldPosition(hv);
+  cam.position.set(hv.x+ux/ul*dd+(Math.random()-.5)*.04,hv.y+(Math.random()-.5)*.04,hv.z+uz/ul*dd);cam.lookAt(hv);danger=1}
  // heartbeat, rumble, shake, flicker
  hb-=dt;if(hb<=0&&state!='win'){thump(62,.55*(.3+danger),.16);setTimeout(()=>thump(50,.35*(.3+danger),.14),150);hb=1.3-danger*.85}
  if(rumG)rumG.gain.value=(state=='chase'||state=='turn')?danger*.16:0;
  if(state=='chase'||state=='turn'){cam.position.x+=(Math.random()-.5)*.05*danger;cam.position.y+=(Math.random()-.5)*.05*danger}
- torch.intensity=Math.random()<danger*.12?.15:2.4;
+ torch.intensity=Math.random()<danger*.12?1.2:4.5;
  lamp.intensity=(Math.sin(tt*37)>.7||Math.random()<.02)?.4:2;
  $('red').style.opacity=Math.max(0,danger*.55);
- xl.intensity=2.3+Math.sin(tt*3)*.4;cam.fov=72+danger*(state=='chase'?12:4);cam.updateProjectionMatrix();eyeGlow.material.opacity=.7+.3*Math.sin(tt*11);audioUpdate(dt,dist)}
+ xl.intensity=2.3+Math.sin(tt*3)*.4;cam.fov=72+danger*(state=='chase'?12:state=='dead'?25:4);cam.updateProjectionMatrix();eyeGlow.material.opacity=.7+.3*Math.sin(tt*11);audioUpdate(dt,dist)}
 reset();state='menu';loop();
 </script></body></html>
